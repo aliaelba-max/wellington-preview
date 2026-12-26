@@ -88,7 +88,11 @@
     if (old.nodeType === 3) { if (old.data !== neu.data) old.data = neu.data; return old; }
     if (old.nodeType !== 1) return old;
     for (const a of [...old.attributes]) if (!neu.hasAttribute(a.name)) old.removeAttribute(a.name);
-    for (const a of neu.attributes) if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
+    for (const a of neu.attributes) {
+      let v = a.value;
+      if (a.name === 'class') { const keep = (old.getAttribute('class') || '').split(/\s+/).filter((c) => c === 'in' || c === 'flipped'); if (keep.length) v = v + ' ' + keep.join(' '); }
+      if (old.getAttribute(a.name) !== v) old.setAttribute(a.name, v);
+    }
     old.__h = neu.__h;
     const on = [...old.childNodes], nn = [...neu.childNodes];
     nn.forEach((n, i) => { if (i < on.length) patch(on[i], n); else { n = resolve(n); wireAll(n); old.appendChild(n); } });
@@ -155,6 +159,26 @@
     if (inst.componentDidMount) inst.componentDidMount();
   }
 
+  // scroll reveal for browsers without scroll-driven animations (Safari, Firefox), and tap-to-flip on touch screens
+  function enhance() {
+    const touch = matchMedia('(hover: none)').matches;
+    if (touch) {
+      document.addEventListener('click', (e) => { const f = e.target.closest && e.target.closest('.flip'); if (f) f.classList.toggle('flipped'); });
+      const swap = () => document.querySelectorAll('.flip p').forEach((p) => { if (p.textContent.trim() === 'HOVER TO READ') p.textContent = 'TAP TO READ'; });
+      swap(); setTimeout(swap, 800);
+    }
+    const scrollAnims = window.CSS && CSS.supports && CSS.supports('animation-timeline: view()');
+    if (scrollAnims || !('IntersectionObserver' in window)) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const st = document.createElement('style');
+    st.textContent = '.rv{opacity:0;transform:translateY(32px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}.rv.in{opacity:1;transform:none}';
+    document.head.appendChild(st);
+    const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    const watch = () => document.querySelectorAll('.rv:not(.in)').forEach((el) => { if (!el.__io) { el.__io = 1; io.observe(el); } });
+    watch();
+    new MutationObserver(watch).observe(document.getElementById('app'), { childList: true, subtree: true });
+  }
+
   window.DCLite = {
     start(pageName, defs) {
       const parsed = {};
@@ -163,6 +187,7 @@
       heads.forEach((h) => { const t = document.createElement('template'); t.innerHTML = h; document.head.appendChild(t.content); });
       const host = document.getElementById('app');
       mount(parsed[pageName], pageName, {}, host, parsed);
+      enhance();
       if (location.hash) setTimeout(() => { const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }, 300);
     }
   };
