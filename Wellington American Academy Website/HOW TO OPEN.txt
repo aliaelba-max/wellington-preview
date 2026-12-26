@@ -1,0 +1,11 @@
+Wellington American Academy - website preview for the Board of Directors
+
+To view on a computer:
+1. Unzip this folder (right-click > Extract All on Windows, or double-click on a Mac).
+2. Open the folder and double-click index.html.
+3. The site opens in your web browser. Use the menu to browse every page.
+
+Notes:
+- This is a design preview for review before final confirmation. Forms are for display only and send nothing.
+- Text in [square brackets] is placeholder content still to be supplied by the school.
+- Best viewed in Chrome, Safari or Edge on a computer.
